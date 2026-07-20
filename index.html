@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日热量记录</title>
+<style>
+:root {
+  --bg: #faf8f5;
+  --card: #ffffff;
+  --text: #2d2a26;
+  --text-secondary: #7a7671;
+  --border: #e8e4df;
+  --accent: #e8833a;
+  --accent-light: #fef0e8;
+  --green: #4caf50;
+  --yellow: #f5a623;
+  --red: #e8453c;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --radius: 14px;
+  --radius-sm: 10px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+.app {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* --- Header --- */
+.header {
+  text-align: center;
+  padding: 8px 0 4px;
+}
+.header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+/* --- Date Nav --- */
+.date-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.date-nav button {
+  border: none;
+  background: var(--card);
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s;
+}
+.date-nav button:active { transform: scale(0.93); }
+.date-nav .date-text {
+  font-size: 16px;
+  font-weight: 600;
+  min-width: 130px;
+  text-align: center;
+}
+.today-btn {
+  border: none;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.today-btn:active { transform: scale(0.95); }
+
+/* --- Summary Bar --- */
+.summary-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
+}
+.summary-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+.summary-top .label { font-size: 14px; color: var(--text-secondary); }
+.summary-top .target {
+  font-size: 13px;
+  color: var(--accent);
+  cursor: pointer;
+  border-bottom: 1px dashed var(--accent);
+  user-select: none;
+}
+.summary-top .target:hover { opacity: 0.8; }
+.summary-numbers {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.summary-numbers .slash { color: var(--text-secondary); font-weight: 400; margin: 0 4px; }
+.summary-numbers .unit { font-size: 14px; color: var(--text-secondary); font-weight: 400; }
+
+.progress-bar {
+  height: 8px;
+  background: #f0ede8;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.4s ease, background 0.4s ease;
+}
+
+/* --- Meal Card --- */
+.meal-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  box-shadow: var(--shadow);
+}
+.meal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.meal-title {
+  font-size: 17px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.meal-icon { font-size: 22px; }
+.meal-subtotal { font-size: 13px; color: var(--text-secondary); }
+.add-btn {
+  border: none;
+  background: var(--accent-light);
+  color: var(--accent);
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s;
+  line-height: 1;
+}
+.add-btn:active { transform: scale(0.9); }
+
+.food-list { display: flex; flex-direction: column; gap: 8px; }
+.food-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #faf9f7;
+  border-radius: var(--radius-sm);
+  animation: slideIn 0.25s ease;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.food-item .food-name { font-size: 15px; font-weight: 500; flex: 1; }
+.food-item .food-cal { font-size: 14px; color: var(--text-secondary); margin-right: 10px; white-space: nowrap; }
+.food-item .del-btn {
+  border: none;
+  background: transparent;
+  color: #c5c0ba;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  transition: color 0.15s;
+}
+.food-item .del-btn:hover { color: var(--red); }
+.empty-hint { text-align: center; color: #d5d0ca; font-size: 13px; padding: 8px 0; }
+
+/* --- History --- */
+.history-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.history-toggle {
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 14px 18px;
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text);
+}
+.history-toggle .arrow {
+  transition: transform 0.3s ease;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.history-toggle.open .arrow { transform: rotate(90deg); }
+.history-body { display: none; padding: 0 18px 14px; }
+.history-body.open { display: block; }
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+.history-item:hover { opacity: 0.7; }
+.history-item .hi-date { font-weight: 500; }
+.history-item .hi-cal { color: var(--text-secondary); }
+
+/* --- Food Picker Modal --- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal-sheet {
+  background: var(--card);
+  width: 100%;
+  max-width: 460px;
+  max-height: 75vh;
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.25s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.modal-handle {
+  width: 36px; height: 4px;
+  background: #d5d0ca;
+  border-radius: 2px;
+  margin: 12px auto 0;
+}
+.modal-header {
+  padding: 14px 18px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-header h3 { font-size: 17px; }
+.modal-close {
+  border: none;
+  background: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  padding: 4px;
+}
+
+.search-box {
+  margin: 0 18px 12px;
+  padding: 10px 14px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-box:focus { border-color: var(--accent); }
+
+.custom-row {
+  display: flex;
+  gap: 6px;
+  margin: 0 18px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.custom-row input {
+  padding: 10px 12px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  outline: none;
+  min-width: 0;
+}
+.custom-row input:focus { border-color: var(--accent); }
+.custom-row input.cal-input { width: 80px; flex: none; }
+.custom-row #customName { flex: 2; min-width: 80px; }
+.custom-row #customKcal { width: 85px; flex: none; }
+.custom-row #customWeight { width: 72px; flex: none; }
+.custom-row .custom-total {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  min-width: 60px;
+  text-align: center;
+}
+.custom-row button {
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+}
+.custom-row button:active { opacity: 0.85; }
+
+.food-categories {
+  overflow-y: auto;
+  flex: 1;
+  padding: 0 18px 20px;
+}
+.cat-group { margin-bottom: 14px; }
+.cat-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.cat-items { display: flex; flex-wrap: wrap; gap: 8px; }
+.food-chip {
+  border: 1.5px solid var(--border);
+  background: #fff;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.food-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+.food-chip .chip-cal {
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin-left: 4px;
+}
+
+.hidden { display: none !important; }
+
+/* --- API Search Results --- */
+.api-section { margin-top: 8px; }
+.api-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.api-divider::before, .api-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.api-chip {
+  border: 1.5px dashed var(--accent);
+  background: var(--accent-light);
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.api-chip:hover {
+  border-style: solid;
+  background: #fde8d6;
+}
+.api-chip .chip-cal {
+  color: var(--accent);
+  font-size: 12px;
+  margin-left: 4px;
+}
+.api-chip .chip-brand {
+  color: var(--text-secondary);
+  font-size: 11px;
+  margin-left: 2px;
+}
+.api-loading {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+  padding: 16px;
+}
+.api-loading .spinner {
+  display: inline-block;
+  width: 16px; height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.api-error {
+  text-align: center;
+  color: #c5c0ba;
+  font-size: 12px;
+  padding: 8px;
+}
+.api-empty {
+  text-align: center;
+  color: #c5c0ba;
+  font-size: 12px;
+  padding: 8px;
+}
+
+/* --- Footer --- */
+.footer {
+  text-align: center;
+  padding: 8px 0 20px;
+  font-size: 12px;
+  color: #ccc;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Header -->
+  <div class="header"><h1>🔥 每日热量记录</h1></div>
+
+  <!-- Date Navigation -->
+  <div class="date-nav">
+    <button onclick="changeDate(-1)" aria-label="前一天">◀</button>
+    <span class="date-text" id="dateText">7月20日 周一</span>
+    <button onclick="changeDate(1)" aria-label="后一天">▶</button>
+  </div>
+  <div style="text-align:center">
+    <button class="today-btn" onclick="goToday()">📅 回到今天</button>
+  </div>
+
+  <!-- Daily Summary -->
+  <div class="summary-card">
+    <div class="summary-top">
+      <span class="label">今日已摄入</span>
+      <span class="target" onclick="editTarget()" title="点击修改目标">🎯 目标：<span id="targetDisplay">2000</span> kcal</span>
+    </div>
+    <div class="summary-numbers">
+      <span id="totalCalories">0</span><span class="slash">/</span><span id="targetBig">2000</span><span class="unit">kcal</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width: 0%; background: var(--green)"></div>
+    </div>
+  </div>
+
+  <!-- Breakfast -->
+  <div class="meal-card">
+    <div class="meal-header">
+      <span class="meal-title"><span class="meal-icon">🌅</span>早餐</span>
+      <span class="meal-subtotal" id="subBreakfast">0 kcal</span>
+      <button class="add-btn" onclick="openPicker('breakfast')">+</button>
+    </div>
+    <div class="food-list" id="foodList-breakfast"></div>
+  </div>
+
+  <!-- Lunch -->
+  <div class="meal-card">
+    <div class="meal-header">
+      <span class="meal-title"><span class="meal-icon">🌞</span>午餐</span>
+      <span class="meal-subtotal" id="subLunch">0 kcal</span>
+      <button class="add-btn" onclick="openPicker('lunch')">+</button>
+    </div>
+    <div class="food-list" id="foodList-lunch"></div>
+  </div>
+
+  <!-- Dinner -->
+  <div class="meal-card">
+    <div class="meal-header">
+      <span class="meal-title"><span class="meal-icon">🌙</span>晚餐</span>
+      <span class="meal-subtotal" id="subDinner">0 kcal</span>
+      <button class="add-btn" onclick="openPicker('dinner')">+</button>
+    </div>
+    <div class="food-list" id="foodList-dinner"></div>
+  </div>
+
+  <!-- History -->
+  <div class="history-card">
+    <button class="history-toggle" id="historyToggle" onclick="toggleHistory()">
+      📅 历史记录 <span class="arrow">▶</span>
+    </button>
+    <div class="history-body" id="historyBody"></div>
+  </div>
+
+  <div class="footer">数据存储在浏览器本地 · 云端搜索由 Open Food Facts 提供</div>
+</div>
+
+<!-- Food Picker Modal -->
+<div class="modal-overlay hidden" id="modalOverlay" onclick="closePicker(event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <h3 id="modalTitle">添加食物</h3>
+      <button class="modal-close" onclick="closePicker()">✕</button>
+    </div>
+    <input class="search-box" id="searchBox" placeholder="🔍 搜索食物..." oninput="filterFoods()">
+    <div class="custom-row" id="customRow">
+      <input type="text" id="customName" placeholder="名称" oninput="calcCustomTotal()">
+      <input type="number" id="customKcal" class="cal-input" placeholder="kcal/100g" min="0" oninput="calcCustomTotal()">
+      <input type="number" id="customWeight" class="cal-input" placeholder="重量g" min="1" oninput="calcCustomTotal()">
+      <span class="custom-total" id="customTotal">= 0 kcal</span>
+      <button onclick="addCustomFood()">添加</button>
+    </div>
+    <div class="food-categories" id="foodCategories"></div>
+  </div>
+</div>
+
+<script>
+// ===== 食物数据库 =====
+// 每项: { name, kcal(每100g), weight(典型份量g), unit(单位) }
+// 总热量 = Math.round(kcal * weight / 100)
+const FOOD_DB = [
+  { cat: '主食', items: [
+    { name: '米饭', kcal: 116, weight: 170, unit: '碗' },
+    { name: '馒头', kcal: 223, weight: 100, unit: '个' },
+    { name: '面条（煮）', kcal: 110, weight: 250, unit: '碗' },
+    { name: '包子（猪肉）', kcal: 227, weight: 80, unit: '个' },
+    { name: '饺子（猪肉）', kcal: 250, weight: 100, unit: '5个' },
+    { name: '全麦面包', kcal: 246, weight: 50, unit: '片' },
+    { name: '燕麦片', kcal: 377, weight: 40, unit: '碗(干)' },
+    { name: '小米粥', kcal: 46, weight: 200, unit: '碗' },
+    { name: '白粥', kcal: 46, weight: 200, unit: '碗' },
+    { name: '油条', kcal: 386, weight: 70, unit: '根' },
+    { name: '烧饼', kcal: 320, weight: 80, unit: '个' },
+    { name: '花卷', kcal: 211, weight: 90, unit: '个' },
+    { name: '粽子', kcal: 180, weight: 130, unit: '个' },
+    { name: '红薯', kcal: 86, weight: 200, unit: '个' },
+    { name: '玉米', kcal: 112, weight: 150, unit: '根' },
+    { name: '年糕', kcal: 220, weight: 100, unit: '份' },
+    { name: '炒饭', kcal: 150, weight: 300, unit: '盘' },
+    { name: '炒面', kcal: 155, weight: 270, unit: '盘' },
+    { name: '意大利面（熟）', kcal: 131, weight: 250, unit: '盘' },
+    { name: '河粉', kcal: 110, weight: 280, unit: '碗' },
+    { name: '肉夹馍', kcal: 228, weight: 150, unit: '个' },
+    { name: '煎饼果子', kcal: 180, weight: 210, unit: '个' },
+  ]},
+  { cat: '肉类·蛋·海鲜', items: [
+    { name: '鸡胸肉', kcal: 133, weight: 100, unit: '份' },
+    { name: '猪瘦肉', kcal: 143, weight: 100, unit: '份' },
+    { name: '牛肉（瘦）', kcal: 125, weight: 100, unit: '份' },
+    { name: '鸡蛋（煮）', kcal: 144, weight: 50, unit: '个' },
+    { name: '草鱼', kcal: 113, weight: 100, unit: '份' },
+    { name: '虾仁', kcal: 48, weight: 100, unit: '份' },
+    { name: '鸡腿', kcal: 181, weight: 100, unit: '个' },
+    { name: '羊肉', kcal: 203, weight: 100, unit: '份' },
+    { name: '鸭肉', kcal: 240, weight: 100, unit: '份' },
+    { name: '排骨', kcal: 264, weight: 100, unit: '份' },
+    { name: '培根', kcal: 541, weight: 15, unit: '片' },
+    { name: '香肠', kcal: 300, weight: 60, unit: '根' },
+    { name: '午餐肉', kcal: 229, weight: 30, unit: '片' },
+    { name: '猪肝', kcal: 129, weight: 100, unit: '份' },
+    { name: '鸡翅', kcal: 194, weight: 60, unit: '个' },
+    { name: '带鱼', kcal: 127, weight: 100, unit: '份' },
+    { name: '三文鱼', kcal: 139, weight: 100, unit: '份' },
+    { name: '鱿鱼', kcal: 75, weight: 100, unit: '份' },
+    { name: '螃蟹', kcal: 95, weight: 150, unit: '只' },
+    { name: '蛤蜊', kcal: 56, weight: 200, unit: '份' },
+  ]},
+  { cat: '蔬菜·豆制品', items: [
+    { name: '西兰花', kcal: 34, weight: 150, unit: '份' },
+    { name: '菠菜', kcal: 23, weight: 150, unit: '份' },
+    { name: '番茄', kcal: 19, weight: 170, unit: '个' },
+    { name: '黄瓜', kcal: 15, weight: 200, unit: '根' },
+    { name: '胡萝卜', kcal: 37, weight: 120, unit: '根' },
+    { name: '生菜', kcal: 15, weight: 100, unit: '份' },
+    { name: '大白菜', kcal: 13, weight: 150, unit: '份' },
+    { name: '土豆', kcal: 76, weight: 150, unit: '个' },
+    { name: '茄子', kcal: 21, weight: 150, unit: '根' },
+    { name: '青椒', kcal: 22, weight: 80, unit: '个' },
+    { name: '豆芽', kcal: 25, weight: 150, unit: '份' },
+    { name: '芹菜', kcal: 16, weight: 150, unit: '份' },
+    { name: '南瓜', kcal: 26, weight: 200, unit: '份' },
+    { name: '洋葱', kcal: 39, weight: 100, unit: '个' },
+    { name: '蘑菇', kcal: 22, weight: 150, unit: '份' },
+    { name: '豆腐', kcal: 59, weight: 200, unit: '块' },
+    { name: '豆腐皮', kcal: 409, weight: 30, unit: '张' },
+    { name: '毛豆', kcal: 131, weight: 100, unit: '份' },
+    { name: '四季豆', kcal: 31, weight: 150, unit: '份' },
+    { name: '莲藕', kcal: 70, weight: 150, unit: '份' },
+  ]},
+  { cat: '水果', items: [
+    { name: '苹果', kcal: 53, weight: 180, unit: '个' },
+    { name: '香蕉', kcal: 93, weight: 110, unit: '根' },
+    { name: '橙子', kcal: 47, weight: 150, unit: '个' },
+    { name: '葡萄', kcal: 44, weight: 150, unit: '串' },
+    { name: '西瓜', kcal: 31, weight: 250, unit: '片' },
+    { name: '草莓', kcal: 32, weight: 150, unit: '份' },
+    { name: '猕猴桃', kcal: 61, weight: 80, unit: '个' },
+    { name: '梨', kcal: 51, weight: 180, unit: '个' },
+    { name: '桃子', kcal: 42, weight: 150, unit: '个' },
+    { name: '芒果', kcal: 60, weight: 150, unit: '个' },
+    { name: '樱桃', kcal: 50, weight: 100, unit: '份' },
+    { name: '蓝莓', kcal: 57, weight: 80, unit: '份' },
+    { name: '榴莲', kcal: 147, weight: 100, unit: '份' },
+    { name: '荔枝', kcal: 66, weight: 150, unit: '份' },
+    { name: '菠萝', kcal: 44, weight: 150, unit: '片' },
+    { name: '柚子', kcal: 38, weight: 200, unit: '瓣' },
+    { name: '火龙果', kcal: 55, weight: 200, unit: '个' },
+    { name: '哈密瓜', kcal: 34, weight: 200, unit: '片' },
+  ]},
+  { cat: '饮品', items: [
+    { name: '全脂牛奶', kcal: 61, weight: 200, unit: '杯(ml)' },
+    { name: '豆浆', kcal: 31, weight: 200, unit: '杯(ml)' },
+    { name: '可乐', kcal: 42, weight: 330, unit: '罐(ml)' },
+    { name: '黑咖啡', kcal: 2, weight: 250, unit: '杯(ml)' },
+    { name: '奶茶', kcal: 65, weight: 500, unit: '杯(ml)' },
+    { name: '原味酸奶', kcal: 72, weight: 150, unit: '杯' },
+    { name: '拿铁', kcal: 56, weight: 350, unit: '杯(ml)' },
+    { name: '橙汁', kcal: 45, weight: 250, unit: '杯(ml)' },
+    { name: '啤酒', kcal: 32, weight: 330, unit: '罐(ml)' },
+    { name: '红酒', kcal: 85, weight: 150, unit: '杯(ml)' },
+    { name: '白酒', kcal: 298, weight: 30, unit: '两(ml)' },
+    { name: '气泡水', kcal: 0, weight: 330, unit: '罐(ml)' },
+    { name: '椰汁', kcal: 45, weight: 200, unit: '杯(ml)' },
+    { name: '柠檬水', kcal: 20, weight: 300, unit: '杯(ml)' },
+    { name: '珍珠奶茶', kcal: 78, weight: 500, unit: '杯(ml)' },
+    { name: '果茶', kcal: 45, weight: 400, unit: '杯(ml)' },
+    { name: '运动饮料', kcal: 24, weight: 500, unit: '瓶(ml)' },
+    { name: '奶昔', kcal: 75, weight: 400, unit: '杯(ml)' },
+  ]},
+  { cat: '零食·甜点', items: [
+    { name: '薯片', kcal: 536, weight: 30, unit: '小包' },
+    { name: '牛奶巧克力', kcal: 546, weight: 40, unit: '条' },
+    { name: '苏打饼干', kcal: 408, weight: 30, unit: '包(3片)' },
+    { name: '混合坚果', kcal: 600, weight: 25, unit: '把' },
+    { name: '冰淇淋', kcal: 180, weight: 100, unit: '球' },
+    { name: '奶油蛋糕', kcal: 350, weight: 80, unit: '块' },
+    { name: '蛋挞', kcal: 280, weight: 70, unit: '个' },
+    { name: '甜甜圈', kcal: 370, weight: 75, unit: '个' },
+    { name: '布丁', kcal: 120, weight: 100, unit: '杯' },
+    { name: '爆米花', kcal: 480, weight: 50, unit: '小桶' },
+    { name: '牛肉干', kcal: 280, weight: 50, unit: '份' },
+    { name: '海苔', kcal: 350, weight: 8, unit: '包' },
+    { name: '果冻', kcal: 80, weight: 50, unit: '个' },
+    { name: '月饼', kcal: 400, weight: 100, unit: '个' },
+    { name: '汤圆', kcal: 250, weight: 100, unit: '碗(5个)' },
+    { name: '麻花', kcal: 480, weight: 30, unit: '根' },
+  ]},
+  { cat: '家常菜', items: [
+    { name: '番茄炒蛋', kcal: 85, weight: 200, unit: '份' },
+    { name: '宫保鸡丁', kcal: 130, weight: 200, unit: '份' },
+    { name: '鱼香肉丝', kcal: 120, weight: 200, unit: '份' },
+    { name: '麻婆豆腐', kcal: 100, weight: 200, unit: '份' },
+    { name: '红烧肉', kcal: 250, weight: 150, unit: '份' },
+    { name: '糖醋排骨', kcal: 210, weight: 180, unit: '份' },
+    { name: '清蒸鱼', kcal: 95, weight: 200, unit: '份' },
+    { name: '回锅肉', kcal: 180, weight: 180, unit: '份' },
+    { name: '酸辣土豆丝', kcal: 75, weight: 200, unit: '份' },
+    { name: '蒜蓉西兰花', kcal: 50, weight: 180, unit: '份' },
+    { name: '蛋炒饭', kcal: 140, weight: 250, unit: '份' },
+    { name: '红烧茄子', kcal: 90, weight: 200, unit: '份' },
+    { name: '水煮鱼', kcal: 120, weight: 250, unit: '份' },
+    { name: '干煸四季豆', kcal: 110, weight: 150, unit: '份' },
+    { name: '白切鸡', kcal: 160, weight: 150, unit: '份' },
+    { name: '烤鸭', kcal: 240, weight: 150, unit: '份' },
+    { name: '红烧牛肉面', kcal: 95, weight: 450, unit: '碗' },
+    { name: '蛋花汤', kcal: 30, weight: 250, unit: '碗' },
+    { name: '酸辣汤', kcal: 38, weight: 250, unit: '碗' },
+    { name: '紫菜蛋花汤', kcal: 20, weight: 250, unit: '碗' },
+    { name: '排骨汤', kcal: 55, weight: 350, unit: '碗' },
+    { name: '皮蛋瘦肉粥', kcal: 50, weight: 350, unit: '碗' },
+  ]},
+  { cat: '快餐·外卖', items: [
+    { name: '汉堡', kcal: 250, weight: 200, unit: '个' },
+    { name: '薯条', kcal: 310, weight: 110, unit: '中份' },
+    { name: '炸鸡（原味）', kcal: 250, weight: 100, unit: '块' },
+    { name: '披萨', kcal: 270, weight: 100, unit: '片' },
+    { name: '三明治', kcal: 230, weight: 130, unit: '个' },
+    { name: '蔬菜沙拉', kcal: 40, weight: 300, unit: '份' },
+    { name: '鸡肉卷', kcal: 200, weight: 180, unit: '个' },
+    { name: '炸鸡排', kcal: 230, weight: 150, unit: '份' },
+    { name: '麻辣烫', kcal: 80, weight: 600, unit: '碗' },
+    { name: '火锅', kcal: 120, weight: 700, unit: '顿' },
+    { name: '麻辣香锅', kcal: 140, weight: 400, unit: '份' },
+    { name: '烧烤', kcal: 200, weight: 350, unit: '顿' },
+    { name: '寿司', kcal: 150, weight: 200, unit: '份' },
+    { name: '日式拉面', kcal: 100, weight: 400, unit: '碗' },
+    { name: '黄焖鸡米饭', kcal: 130, weight: 400, unit: '份' },
+    { name: '沙县小吃', kcal: 110, weight: 300, unit: '份' },
+    { name: '盖浇饭', kcal: 135, weight: 370, unit: '份' },
+  ]},
+];
+
+// ===== 状态 =====
+const STORAGE_KEY = 'calorie_tracker_data';
+const TARGET_KEY = 'calorie_tracker_target';
+
+let currentDate = getTodayStr();
+let currentMeal = 'breakfast'; // 当前正在添加的餐次
+let dailyTarget = loadTarget();
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function dateStrToDate(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+
+function formatDate(str) {
+  const d = dateStrToDate(str);
+  const weekdays = ['周日','周一','周二','周三','周四','周五','周六'];
+  return `${d.getMonth()+1}月${d.getDate()}日 ${weekdays[d.getDay()]}`;
+}
+
+function formatDateShort(str) {
+  const d = dateStrToDate(str);
+  return `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ===== 数据持久化 =====
+function loadData() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch { return {}; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function loadTarget() {
+  try {
+    const v = parseInt(localStorage.getItem(TARGET_KEY));
+    return v > 0 ? v : 2000;
+  } catch { return 2000; }
+}
+
+function saveTarget(v) {
+  localStorage.setItem(TARGET_KEY, String(v));
+}
+
+function getDayData(dateStr) {
+  const data = loadData();
+  if (!data[dateStr]) {
+    data[dateStr] = { breakfast: [], lunch: [], dinner: [] };
+  }
+  return data[dateStr];
+}
+
+function getMealItems(dateStr, meal) {
+  return getDayData(dateStr)[meal] || [];
+}
+
+function addFoodItem(meal, name, calories) {
+  const data = loadData();
+  if (!data[currentDate]) {
+    data[currentDate] = { breakfast: [], lunch: [], dinner: [] };
+  }
+  if (!data[currentDate][meal]) {
+    data[currentDate][meal] = [];
+  }
+  data[currentDate][meal].push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name,
+    calories: parseInt(calories) || 0,
+  });
+  saveData(data);
+}
+
+function deleteFoodItem(meal, id) {
+  const data = loadData();
+  if (data[currentDate] && data[currentDate][meal]) {
+    data[currentDate][meal] = data[currentDate][meal].filter(item => item.id !== id);
+    saveData(data);
+  }
+}
+
+// ===== 渲染 =====
+function renderAll() {
+  document.getElementById('dateText').textContent = formatDate(currentDate);
+  const isToday = currentDate === getTodayStr();
+  document.querySelector('.today-btn').style.display = isToday ? 'none' : '';
+
+  const dayData = getDayData(currentDate);
+
+  // 渲染三餐
+  ['breakfast', 'lunch', 'dinner'].forEach(meal => {
+    const items = dayData[meal] || [];
+    const container = document.getElementById(`foodList-${meal}`);
+    const subtotal = items.reduce((sum, item) => sum + item.calories, 0);
+    const subEl = document.getElementById(`sub${meal.charAt(0).toUpperCase() + meal.slice(1)}`);
+
+    subEl.textContent = subtotal > 0 ? `${subtotal} kcal` : '0 kcal';
+
+    if (items.length === 0) {
+      container.innerHTML = '<div class="empty-hint">还没有记录，点击 + 添加食物</div>';
+    } else {
+      container.innerHTML = items.map(item => `
+        <div class="food-item">
+          <span class="food-name">${escHtml(item.name)}</span>
+          <span class="food-cal">${item.calories} kcal</span>
+          <button class="del-btn" onclick="removeFood('${meal}','${item.id}')">✕</button>
+        </div>
+      `).join('');
+    }
+  });
+
+  // 渲染汇总
+  updateSummary();
+}
+
+function updateSummary() {
+  const dayData = getDayData(currentDate);
+  let total = 0;
+  ['breakfast', 'lunch', 'dinner'].forEach(meal => {
+    total += (dayData[meal] || []).reduce((sum, item) => sum + item.calories, 0);
+  });
+
+  document.getElementById('totalCalories').textContent = total;
+  document.getElementById('targetBig').textContent = dailyTarget;
+  document.getElementById('targetDisplay').textContent = dailyTarget;
+
+  const pct = Math.min(total / dailyTarget * 100, 100);
+  const fill = document.getElementById('progressFill');
+  fill.style.width = `${Math.min(total / dailyTarget * 100, 100)}%`;
+
+  const ratio = total / dailyTarget;
+  if (ratio < 0.8) {
+    fill.style.background = 'var(--green)';
+  } else if (ratio <= 1) {
+    fill.style.background = 'var(--yellow)';
+  } else {
+    fill.style.background = 'var(--red)';
+    fill.style.width = '100%';
+  }
+}
+
+function renderHistory() {
+  const data = loadData();
+  const dates = Object.keys(data)
+    .filter(d => {
+      const items = (data[d].breakfast || []).concat(data[d].lunch || [], data[d].dinner || []);
+      return items.length > 0;
+    })
+    .sort()
+    .reverse();
+
+  const body = document.getElementById('historyBody');
+  if (dates.length === 0) {
+    body.innerHTML = '<div style="text-align:center;color:#d5d0ca;padding:12px 0;">暂无历史记录</div>';
+    return;
+  }
+
+  body.innerHTML = dates.map(d => {
+    const dayData = data[d];
+    let total = 0;
+    ['breakfast','lunch','dinner'].forEach(m => {
+      total += (dayData[m] || []).reduce((s, i) => s + i.calories, 0);
+    });
+    return `
+      <div class="history-item" onclick="jumpToDate('${d}')">
+        <span class="hi-date">${formatDateShort(d)} ${d === getTodayStr() ? '(今天)' : ''}</span>
+        <span class="hi-cal">${total} kcal</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== 操作 =====
+function changeDate(delta) {
+  const d = dateStrToDate(currentDate);
+  d.setDate(d.getDate() + delta);
+  currentDate = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  renderAll();
+  renderHistory();
+}
+
+function goToday() {
+  currentDate = getTodayStr();
+  renderAll();
+  renderHistory();
+}
+
+function jumpToDate(dateStr) {
+  currentDate = dateStr;
+  renderAll();
+  renderHistory();
+  document.getElementById('historyToggle').classList.remove('open');
+  document.getElementById('historyBody').classList.remove('open');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function removeFood(meal, id) {
+  deleteFoodItem(meal, id);
+  renderAll();
+  renderHistory();
+}
+
+function editTarget() {
+  const newTarget = prompt('请输入每日热量目标（千卡）：', dailyTarget);
+  if (newTarget !== null) {
+    const v = parseInt(newTarget);
+    if (v > 0 && v <= 10000) {
+      dailyTarget = v;
+      saveTarget(v);
+      renderAll();
+    } else if (newTarget.trim() !== '') {
+      alert('请输入有效的热量值（1-10000）');
+    }
+  }
+}
+
+// ===== 食物选择器 =====
+function openPicker(meal) {
+  currentMeal = meal;
+  const titles = { breakfast: '添加早餐', lunch: '添加午餐', dinner: '添加晚餐' };
+  document.getElementById('modalTitle').textContent = titles[meal];
+  document.getElementById('modalOverlay').classList.remove('hidden');
+  document.getElementById('searchBox').value = '';
+  document.getElementById('customName').value = '';
+  document.getElementById('customKcal').value = '';
+  document.getElementById('customWeight').value = '';
+  document.getElementById('customTotal').textContent = '= 0 kcal';
+  renderFoodCategories('');
+  setTimeout(() => document.getElementById('searchBox').focus(), 100);
+}
+
+function closePicker(e) {
+  if (e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.add('hidden');
+}
+
+let apiDebounceTimer = null;
+let apiController = null;
+
+function filterFoods() {
+  const query = document.getElementById('searchBox').value;
+  renderFoodCategories(query);
+
+  // 清除之前的防抖和请求
+  clearTimeout(apiDebounceTimer);
+  if (apiController) { apiController.abort(); }
+
+  const q = query.trim();
+  if (q.length < 2) {
+    // 清空 API 结果区域
+    const container = document.getElementById('foodCategories');
+    const existingApi = container.querySelector('.api-section');
+    if (existingApi) existingApi.remove();
+    return;
+  }
+
+  // 防抖 400ms 后请求云端数据库
+  apiDebounceTimer = setTimeout(() => searchOpenFoodFacts(q), 400);
+}
+
+function renderFoodCategories(query) {
+  const q = query.toLowerCase().trim();
+  const container = document.getElementById('foodCategories');
+  let html = '';
+  let hasResults = false;
+
+  // 自定义食物（优先显示）
+  const customFoods = loadCustomFoods();
+  if (customFoods.length > 0) {
+    const filtered = q
+      ? customFoods.filter(f => f.name.includes(q) || String(f.kcal).includes(q) || String(f.weight).includes(q))
+      : customFoods.slice(0, 8); // 无搜索时只显示最近 8 个
+
+    if (filtered.length > 0) {
+      hasResults = true;
+      html += `<div class="cat-group">
+        <div class="cat-label">⭐ 自定义</div>
+        <div class="cat-items">`;
+      filtered.forEach(f => {
+        const totalCal = Math.round(f.kcal * f.weight / 100);
+        html += `<div class="food-chip" onclick="pickFood('${escAttr(f.name)}', ${f.kcal}, ${f.weight}, '${escAttr(f.unit || '')}')">
+          ${escHtml(f.name)}<span class="chip-cal">${f.kcal}kcal/100g</span>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:1px;">1${f.unit || '份'}≈${f.weight}g · ${totalCal}kcal</div>
+        </div>`;
+      });
+      html += `</div></div>`;
+    }
+  }
+
+  FOOD_DB.forEach(cat => {
+    const filtered = q
+      ? cat.items.filter(f => f.name.includes(q) || String(f.kcal).includes(q))
+      : cat.items;
+
+    if (filtered.length === 0) return;
+    hasResults = true;
+
+    html += `<div class="cat-group">
+      <div class="cat-label">${cat.cat}</div>
+      <div class="cat-items">`;
+    filtered.forEach(f => {
+      const totalCal = Math.round(f.kcal * f.weight / 100);
+      const unitStr = f.unit ? ` · 1${f.unit}≈${f.weight}g` : ` · ${f.weight}g`;
+      html += `<div class="food-chip" onclick="pickFood('${escAttr(f.name)}', ${f.kcal}, ${f.weight}, '${escAttr(f.unit || '')}')">
+        ${escHtml(f.name)}<span class="chip-cal">${f.kcal}kcal/100g</span>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:1px;">1${f.unit}≈${f.weight}g · ${totalCal}kcal</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  });
+
+  if (!hasResults && q) {
+    html = '<div style="text-align:center;color:#c5c0ba;padding:20px;">本地没有匹配，试试下方云端结果或手动添加 👇</div>';
+  }
+
+  // 保留 API 结果区域（如果存在），追加到末尾
+  const existingApi = container.querySelector('.api-section');
+  if (existingApi) {
+    container.innerHTML = html;
+    container.appendChild(existingApi);
+  } else {
+    container.innerHTML = html;
+  }
+}
+
+async function searchOpenFoodFacts(query) {
+  const container = document.getElementById('foodCategories');
+
+  // 移除旧的 API 区域
+  const oldApi = container.querySelector('.api-section');
+  if (oldApi) oldApi.remove();
+
+  // 插入加载动画
+  const apiSection = document.createElement('div');
+  apiSection.className = 'api-section';
+  apiSection.innerHTML = `
+    <div class="api-divider">🌐 云端数据库</div>
+    <div class="api-loading"><span class="spinner"></span>正在搜索 Open Food Facts...</div>
+  `;
+  container.appendChild(apiSection);
+
+  try {
+    apiController = new AbortController();
+    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&json=1&page_size=12&lc=zh&fields=product_name,brands,nutriments,quantity`;
+    const res = await fetch(url, { signal: apiController.signal });
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+
+    if (!data.products || data.products.length === 0) {
+      apiSection.innerHTML = `
+        <div class="api-divider">🌐 云端数据库</div>
+        <div class="api-empty">云端也未找到匹配结果</div>
+      `;
+      return;
+    }
+
+    // 筛选有效产品
+    const valid = data.products.filter(p => {
+      const name = p.product_name || p.product_name_zh || '';
+      const kcal = (p.nutriments && (p.nutriments['energy-kcal_100g'] || p.nutriments['energy-kcal'])) || 0;
+      return name && kcal > 0;
+    });
+
+    if (valid.length === 0) {
+      apiSection.innerHTML = `
+        <div class="api-divider">🌐 云端数据库</div>
+        <div class="api-empty">云端找到结果但缺少热量数据</div>
+      `;
+      return;
+    }
+
+    let itemsHtml = valid.slice(0, 8).map(p => {
+      const name = p.product_name || p.product_name_zh || '未知';
+      const kcalPer100g = Math.round((p.nutriments && (p.nutriments['energy-kcal_100g'] || p.nutriments['energy-kcal'])) || 0);
+      const brand = p.brands ? p.brands.split(',')[0].trim() : '';
+      const brandPart = brand ? `<span class="chip-brand">-${brand}</span>` : '';
+      return `<div class="api-chip" onclick="pickFood('${escAttr(name)}', ${kcalPer100g}, 100, '')">
+        ${escHtml(name)}<span class="chip-cal">${kcalPer100g}kcal/100g</span>${brandPart}
+      </div>`;
+    }).join('');
+
+    apiSection.innerHTML = `
+      <div class="api-divider">🌐 云端数据库 <span style="font-weight:400;font-size:11px;">(Open Food Facts)</span></div>
+      <div class="cat-items" style="flex-wrap:wrap;gap:8px;">${itemsHtml}</div>
+      ${valid.length > 8 ? `<div style="text-align:center;color:#c5c0ba;font-size:11px;padding-top:4px;">还有 ${valid.length - 8} 个结果未显示，尝试更精确搜索</div>` : ''}
+    `;
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    apiSection.innerHTML = `
+      <div class="api-divider">🌐 云端数据库</div>
+      <div class="api-error">云端搜索暂时不可用（网络问题或请求过于频繁）</div>
+    `;
+  }
+}
+
+function pickFood(name, kcalPer100g, weight, unit) {
+  // 预填充到自定义行，让用户可以调整重量
+  document.getElementById('customName').value = name;
+  document.getElementById('customKcal').value = kcalPer100g;
+  document.getElementById('customWeight').value = weight;
+  // 存储 unit 信息以便添加时使用
+  document.getElementById('customWeight').dataset.unit = unit || '';
+  calcCustomTotal();
+  // 滚动到自定义行
+  document.getElementById('customRow').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('customWeight').focus();
+  document.getElementById('customWeight').select();
+}
+
+function addCustomFood() {
+  const nameInput = document.getElementById('customName');
+  const kcalInput = document.getElementById('customKcal');
+  const weightInput = document.getElementById('customWeight');
+  const name = nameInput.value.trim();
+  const kcalPer100g = parseFloat(kcalInput.value);
+  const weight = parseInt(weightInput.value);
+
+  if (!name) { alert('请输入食物名称'); return; }
+  if (!kcalPer100g || kcalPer100g < 0) { alert('请输入有效的每100g热量值'); return; }
+  if (!weight || weight <= 0) { alert('请输入有效的重量'); return; }
+
+  const totalCal = Math.round(kcalPer100g * weight / 100);
+  const unit = weightInput.dataset.unit || '';
+  const fullName = unit ? `${name}（1${unit}·${weight}g）` : `${name}（${weight}g）`;
+
+  addFoodItem(currentMeal, fullName, totalCal);
+
+  // 保存到自定义食物库
+  saveCustomFood({ name, kcal: kcalPer100g, weight: weight, unit: unit || '份' });
+
+  closePicker();
+  renderAll();
+  renderHistory();
+}
+
+// ===== 自定义食物记忆 =====
+const CUSTOM_FOODS_KEY = 'calorie_tracker_custom_foods';
+
+function loadCustomFoods() {
+  try {
+    return JSON.parse(localStorage.getItem(CUSTOM_FOODS_KEY)) || [];
+  } catch { return []; }
+}
+
+function saveCustomFood(food) {
+  const foods = loadCustomFoods();
+  // 去重：同名+同重量+同热量 则不重复添加
+  const exists = foods.find(f =>
+    f.name === food.name && f.kcal === food.kcal && f.weight === food.weight
+  );
+  if (!exists) {
+    foods.unshift(food); // 最新的排前面
+    // 最多保留 30 条
+    if (foods.length > 30) foods.length = 30;
+    localStorage.setItem(CUSTOM_FOODS_KEY, JSON.stringify(foods));
+  }
+}
+
+function calcCustomTotal() {
+  const kcalPer100g = parseFloat(document.getElementById('customKcal').value) || 0;
+  const weight = parseInt(document.getElementById('customWeight').value) || 0;
+  const total = Math.round(kcalPer100g * weight / 100);
+  document.getElementById('customTotal').textContent = total > 0 ? `= ${total} kcal` : '= 0 kcal';
+}
+
+// ===== 历史面板 =====
+function toggleHistory() {
+  const toggle = document.getElementById('historyToggle');
+  const body = document.getElementById('historyBody');
+  toggle.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+// ===== 工具函数 =====
+function escHtml(s) {
+  const el = document.createElement('span');
+  el.textContent = s;
+  return el.innerHTML;
+}
+
+function escAttr(s) {
+  return s.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+// ===== 键盘快捷键 =====
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closePicker();
+  }
+  // Ctrl+← / Ctrl+→ 切换日期
+  if (e.ctrlKey && e.key === 'ArrowLeft') { e.preventDefault(); changeDate(-1); }
+  if (e.ctrlKey && e.key === 'ArrowRight') { e.preventDefault(); changeDate(1); }
+});
+
+// ===== 初始化 =====
+renderAll();
+renderHistory();
+</script>
+</body>
+</html>
